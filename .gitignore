@@ -1,0 +1,21 @@
+# Angular / Node
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/test-results/
+frontend/playwright-report/
+*.log
+
+# .NET
+backend/TransactionRisk.Api/bin/
+backend/TransactionRisk.Api/obj/
+.vs/
+*.user
+*.suo
+
+# OS
+.DS_Store
+
+# Secrets / environment files
+.env
+*.secret.json
