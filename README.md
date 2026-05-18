@@ -1,51 +1,217 @@
 # Transaction Risk Review Console
 
-A full-stack banking-style transaction risk review demo application built with Angular, ASP.NET Core Web API, EF Core, SQL Server, Playwright, and a small AI-assisted risk summary feature.
+A banking-style full-stack application for reviewing flagged transactions, documenting analyst decisions, and generating AI-assisted risk summaries.
 
-## What the app does
+This project was built to demonstrate practical experience with Angular, ASP.NET Core Web API, C#, SQL Server, Entity Framework Core, Playwright, and a small AI integration.
 
-The application simulates an internal banking analyst workflow:
+---
 
-- View a risk operations dashboard
-- Review flagged transactions
+## Project Overview
+
+Transaction Risk Review Console is an internal analyst workflow application. It allows a risk or fraud analyst to review suspicious transactions, inspect transaction details, review risk flags and customer history, add analyst notes, and approve, escalate, or reject a transaction.
+
+The AI feature is intentionally small and supportive. It generates a plain-English explanation of why a transaction may be risky, but the final decision remains with the analyst.
+
+---
+
+## Key Features
+
+- Risk operations dashboard with summary metrics
+- Transaction review queue
 - Search and filter by risk level/status
-- Open transaction details
-- Review risk flags and customer transaction history
-- Add analyst notes
-- Approve, escalate, or reject transactions
-- Generate an AI-assisted risk summary
-- Validate the main workflow using Playwright E2E tests
+- Transaction detail view
+- Risk flags and customer transaction history
+- Analyst notes
+- Approve, escalate, and reject workflow
+- Audit-style review action history
+- AI-assisted risk summary feature
+- Swagger API documentation
+- Playwright end-to-end tests
+- SQL Server database using Docker
 
-## Quality fixes included
+---
 
-This version includes the critical and major code review fixes:
+## Technology Stack
 
-- Global backend exception-handling middleware
-- Config-driven CORS policy instead of hardcoded `AllowAnyHeader/AllowAnyMethod`
-- Built-in API rate limiting
-- Backend input validation using DataAnnotations on review requests
-- Backend logging in transaction and AI services
-- Removed unused `User` model/table
-- Safer EF Core query loading with `AsNoTracking()` and `AsSplitQuery()` where appropriate
-- Improved AI service error handling and logging
-- Frontend subscription cleanup using `takeUntil`
-- Frontend API error handling and loading states
-- Type-safe frontend review action helper
-- Fixed Review Queue `View Details` button layout
-- Corrected Playwright tests to wait for real API responses and table data before asserting
-- Local Angular API URL uses `http://localhost:5138/api` to avoid local HTTPS certificate issues in Playwright
+### Frontend
+
+- Angular
+- TypeScript
+- Angular Router
+- Angular Forms
+- CSS
+
+### Backend
+
+- ASP.NET Core Web API
+- C#
+- Entity Framework Core
+- SQL Server
+- Swagger / OpenAPI
+- Global exception handling middleware
+- Logging
+- Input validation
+- Rate limiting
+
+### Database
+
+- SQL Server running in Docker
+- EF Core data access
+- Seeded demo transaction data
+
+### Testing
+
+- Playwright end-to-end tests
+
+### AI Integration
+
+- OpenAI-compatible API support
+- Safe fallback summary when no API key is configured
+
+---
+
+## Project Structure
+
+```text
+transaction-risk-review-console-fullstack/
+├── backend/
+│   └── TransactionRisk.Api/
+│       ├── Configuration/
+│       ├── Controllers/
+│       ├── Data/
+│       ├── Dtos/
+│       ├── Middleware/
+│       ├── Models/
+│       ├── Services/
+│       ├── Program.cs
+│       ├── appsettings.json
+│       └── TransactionRisk.Api.csproj
+│
+├── frontend/
+│   ├── e2e/
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── core/
+│   │   │   ├── features/
+│   │   │   ├── app.component.ts
+│   │   │   └── app.routes.ts
+│   │   └── environments/
+│   ├── angular.json
+│   ├── package.json
+│   └── playwright.config.ts
+│
+├── README.md
+└── .gitignore
+```
+
+---
+
+## Backend API Endpoints
+
+### Dashboard
+
+```text
+GET /api/Dashboard/summary
+```
+
+Returns dashboard metrics such as total transactions, pending reviews, escalated items, and high-risk count.
+
+### Transactions
+
+```text
+GET /api/Transactions
+GET /api/Transactions/{id}
+POST /api/Transactions/{id}/approve
+POST /api/Transactions/{id}/escalate
+POST /api/Transactions/{id}/reject
+POST /api/Transactions/{id}/ai-risk-summary
+```
+
+The transaction APIs support listing transactions, filtering/searching, viewing transaction detail, submitting analyst decisions, and generating an AI risk summary.
+
+---
+
+## Database Design
+
+The SQL Server database includes these main tables:
+
+- Transactions
+- RiskFlags
+- ReviewActions
+- CustomerTransactionHistories
+
+Relationship summary:
+
+- One transaction can have multiple risk flags.
+- One transaction can have multiple review actions.
+- One transaction can have multiple customer history records.
+
+The database is automatically created and seeded with demo records when the backend starts.
+
+---
+
+## AI Integration
+
+The AI feature is exposed through:
+
+```text
+POST /api/Transactions/{id}/ai-risk-summary
+```
+
+The backend loads transaction details, risk flags, risk score, and customer history, then creates a plain-English risk explanation for the analyst.
+
+Important design decision:
+
+- AI does not approve, reject, or escalate transactions.
+- AI only summarizes risk factors.
+- The analyst remains responsible for the final decision.
+
+If no API key is configured, the application returns a safe fallback summary so the demo still works locally.
+
+OpenAI configuration is located in:
+
+```text
+backend/TransactionRisk.Api/appsettings.json
+```
+
+Example:
+
+```json
+"OpenAI": {
+  "ApiKey": "",
+  "Model": "gpt-4o-mini",
+  "Endpoint": "https://api.openai.com/v1/chat/completions"
+}
+```
+
+Do not commit real API keys.
+
+---
 
 ## Prerequisites
 
+Install the following before running the application:
+
 - .NET 8 SDK
-- Node.js 20 LTS recommended for Angular 17
+- Node.js 20 LTS recommended
 - npm
 - Angular CLI
 - Docker Desktop
+- Git
 
-## 1. Start SQL Server with Docker
+---
 
-If the container does not exist yet:
+## Local Setup and Run Instructions
+
+### 1. Start SQL Server in Docker
+
+If the container already exists:
+
+```bash
+docker start riskreview-sql
+```
+
+If the container does not exist, create it:
 
 ```bash
 docker run --platform linux/amd64 \
@@ -56,21 +222,17 @@ docker run --platform linux/amd64 \
   -d mcr.microsoft.com/mssql/server:2022-latest
 ```
 
-If the container already exists:
-
-```bash
-docker start riskreview-sql
-```
-
 Confirm it is running:
 
 ```bash
 docker ps
 ```
 
-## 2. Run backend
+---
 
-Open a terminal from the project root:
+### 2. Run Backend
+
+From the project root:
 
 ```bash
 cd backend/TransactionRisk.Api
@@ -91,11 +253,11 @@ Swagger:
 https://localhost:7138/swagger
 ```
 
-The backend automatically creates and seeds the SQL Server database on startup.
+---
 
-## 3. Run frontend
+### 3. Run Frontend
 
-Open a second terminal from the project root:
+Open a new terminal from the project root:
 
 ```bash
 cd frontend
@@ -103,23 +265,17 @@ npm install
 npm start
 ```
 
-UI:
+Frontend URL:
 
 ```text
 http://localhost:4200
 ```
 
-The Angular app calls the local backend at:
+---
 
-```text
-http://localhost:5138/api
-```
+### 4. Run Playwright Tests
 
-## 4. Run Playwright tests
-
-Keep Docker, backend, and frontend running.
-
-Open a third terminal:
+Keep Docker, backend, and frontend running. Then open a new terminal:
 
 ```bash
 cd frontend
@@ -127,54 +283,77 @@ npx playwright install
 npm run test:e2e
 ```
 
-To see browser automation visually:
+To run tests visually:
 
 ```bash
 npm run test:e2e:headed
 ```
 
-The Playwright tests verify:
+Expected result:
 
-1. Dashboard loads with API summary cards
-2. High-risk transaction filtering works
-3. Analyst can open a transaction and escalate it
-
-## AI summary note
-
-The AI feature works in demo mode without an OpenAI key. If no key is configured, the backend returns a safe fallback risk summary.
-
-To use a real OpenAI key later, configure:
-
-```json
-"OpenAI": {
-  "ApiKey": "YOUR_API_KEY",
-  "Model": "gpt-4o-mini",
-  "Endpoint": "https://api.openai.com/v1/chat/completions"
-}
+```text
+3 passed
 ```
 
-Do not commit real API keys to GitHub.
+---
 
-## Clean before GitHub upload
+## Demo Flow
 
-Do not upload generated folders. They are ignored by `.gitignore`.
+A suggested demo flow:
 
-Safe to remove before pushing:
+1. Open Swagger and show available APIs.
+2. Open Angular UI at `http://localhost:4200`.
+3. Show the dashboard metrics.
+4. Open the transaction review queue.
+5. Filter high-risk transactions.
+6. Open transaction details.
+7. Review risk flags and customer history.
+8. Add analyst notes.
+9. Escalate the transaction.
+10. Generate the AI risk summary.
+11. Run Playwright tests to show end-to-end validation.
 
-```bash
-rm -rf frontend/node_modules
-rm -rf frontend/.angular
-rm -rf frontend/dist
-rm -rf frontend/test-results
-rm -rf frontend/playwright-report
-rm -rf backend/TransactionRisk.Api/bin
-rm -rf backend/TransactionRisk.Api/obj
-rm -rf .vs
+---
+
+## Security
+
+- This project uses only demo seed data.
+- No real customer, banking, or transaction data is included.
+
+---
+
+## Architecture Summary
+
+```text
+Angular UI
+   ↓
+Angular Service
+   ↓
+ASP.NET Core Controller
+   ↓
+Backend Service Layer
+   ↓
+Entity Framework Core
+   ↓
+SQL Server Database
 ```
 
-They can be recreated with:
+Example escalation flow:
 
-```bash
-npm install
-dotnet restore
+```text
+Escalate button
+   ↓
+Angular submitDecision('escalate')
+   ↓
+POST /api/Transactions/{id}/escalate
+   ↓
+TransactionsController
+   ↓
+TransactionService.AddReviewActionAsync
+   ↓
+Update transaction status and insert review history
+   ↓
+Save changes to SQL Server
+   ↓
+Return updated transaction to Angular
 ```
